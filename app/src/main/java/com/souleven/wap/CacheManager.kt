@@ -22,12 +22,19 @@ object CacheManager {
         val classes = mutableListOf<CachedClass>()
 
         DexKitBridge.create(apkPath).use { bridge ->
-            val enumClass = bridge.findClass {
+            val enumCandidates = bridge.findClass {
                 matcher {
                     modifiers = 0x4000
                     usingStrings("APP_THEMES", "APP_ICONS", "STICKERS")
                 }
-            }.single()
+            }
+
+            if (enumCandidates.size != 1) {
+                XposedBridge.log("WAP: expected 1 enum match; found ${enumCandidates.size}")
+                throw IllegalStateException("Ambiguous enum matcher")
+            }
+            
+            val enumClass = enumCandidates.single()
 
             val enumName = enumClass.name
             XposedBridge.log("WAP: Enum = $enumName")
